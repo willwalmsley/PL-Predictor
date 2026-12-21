@@ -44,6 +44,9 @@ export function assignGameweeks(raw) {
   };
 }
 
+// football-data.org's short names that read oddly on their own.
+const NAMES = { 'Brighton Hove': 'Brighton', Nottingham: "Nott'm Forest", Wolverhampton: 'Wolves' };
+
 const score = (m, side) => {
   const v = m.score?.fullTime?.[side] ?? m.score?.regularTime?.[side] ?? m.score?.halfTime?.[side];
   return Number.isInteger(v) ? v : null;
@@ -54,7 +57,7 @@ export function transformFD(data) {
   const teams = new Map();
   for (const m of raw) {
     for (const t of [m.homeTeam, m.awayTeam]) {
-      if (t?.id != null && !teams.has(t.id)) teams.set(t.id, { id: t.id, name: t.shortName || t.name, short: t.tla || (t.shortName || t.name).slice(0, 3).toUpperCase() });
+      if (t?.id != null && !teams.has(t.id)) teams.set(t.id, { id: t.id, name: NAMES[t.shortName] || t.shortName || t.name, short: t.tla || (t.shortName || t.name).slice(0, 3).toUpperCase() });
     }
   }
   const gwOf = assignGameweeks(raw);
