@@ -108,3 +108,16 @@ test('predicted table uses real results before the start gameweek, picks after',
   assert.ok(S.tableDistance(real, t) > 0);
   assert.equal(S.tableDistance(real, real), 0);
 });
+
+test('a late joiner only plays from the gameweek they joined', () => {
+  const now = new Date('2026-12-31T00:00:00Z');
+  const all = [...fixtures.filter(f => f.gw !== 20), fx(5, 21, '2026-12-30T12:00:00Z', 1, 2, 1, 0)];
+  const preds = { 19: { a: { picks: { 1: [2, 1] } } }, 21: { a: { picks: { 5: [0, 0] } }, c: { picks: { 5: [1, 0] } } } };
+  const s = S.seasonSummary(['a', 'c'], all, preds, 19, now, { a: 19, c: 21 });
+  const w19 = s.weeks.find(w => w.gw === 19);
+  assert.deepEqual(w19.players, ['a']);
+  assert.equal(w19.winner, null); // no contest with one player
+  assert.equal(s.per.c.losses, 0);
+  assert.equal(s.per.c.wins, 1); // won GW21 3-0
+  assert.equal(s.per.a.played, 2);
+});

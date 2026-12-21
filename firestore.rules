@@ -3,42 +3,75 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // The keys of map field f that this write changes.
+    function mapChanged(f) { return request.resource.data[f].diff(resource.data[f]).affectedKeys(); }
+    function shortText(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
 
     // Written only by the sync job (the admin SDK skips these rules).
     match /football/{doc} { allow read: if signedIn(); }
     match /gameweeks/{n} { allow read: if signedIn(); }
 
+    // leagues/{code}:
+    //   name, owner, startGw, archivedThrough (sync job only),
+    //   members [uid], names {uid: name}, joined {uid: first gameweek},
+    //   requests {uid: {name, at}}
     match /leagues/{lid} {
       function isMember() { return me() in resource.data.members; }
+      function isOwner() { return resource.data.owner == me(); }
 
-      // Anyone signed in who knows the code can open a league; you can only list your own.
+      // Anyone signed in with the code can see a league, to ask to join it.
       allow get: if signedIn();
       allow list: if signedIn() && me() in resource.data.members;
 
       allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'owner', 'startGw', 'archivedThrough', 'members', 'names', 'joined', 'requests', 'createdAt'])
         && request.resource.data.owner == me()
         && request.resource.data.members == [me()]
         && request.resource.data.names.keys().hasOnly([me()])
+        && shortText(request.resource.data.names[me()], 30)
+        && request.resource.data.joined.keys().hasOnly([me()])
+        && request.resource.data.joined[me()] == request.resource.data.startGw
+        && request.resource.data.requests == {}
         && request.resource.data.startGw is int
-        && request.resource.data.name is string
-        && request.resource.data.name.size() <= 40;
+        && request.resource.data.archivedThrough == request.resource.data.startGw - 1
+        && shortText(request.resource.data.name, 40);
 
-      // Joining: add only yourself. Members may change their own display name.
       allow update: if signedIn() && (
+        // Ask to join, or withdraw your request.
         (
           !isMember()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names'])
-          && request.resource.data.members == resource.data.members.concat([me()])
-          && request.resource.data.members.size() <= 20
-          && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([me()])
-        ) || (
+          && changed().hasOnly(['requests'])
+          && mapChanged('requests').hasOnly([me()])
+          && (!(me() in request.resource.data.requests) || shortText(request.resource.data.requests[me()].name, 30))
+          && request.resource.data.requests.size() <= 50
+        )
+        // Change your own name.
+        || (
           isMember()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['names'])
-          && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([me()])
-          && request.resource.data.names[me()] is string
-          && request.resource.data.names[me()].size() <= 30
+          && changed().hasOnly(['names'])
+          && mapChanged('names').hasOnly([me()])
+          && shortText(request.resource.data.names[me()], 30)
+        )
+        // Leave (the creator deletes the league instead).
+        || (
+          isMember() && !isOwner()
+          && changed().hasOnly(['members', 'names', 'joined'])
+          && request.resource.data.members == resource.data.members.removeAll([me()])
+          && !(me() in request.resource.data.names)
+          && !(me() in request.resource.data.joined)
+        )
+        // The creator approves, declines and removes people, and renames the league.
+        || (
+          isOwner()
+          && changed().hasOnly(['members', 'names', 'joined', 'requests', 'name'])
+          && me() in request.resource.data.members
+          && request.resource.data.members.size() <= 50
+          && shortText(request.resource.data.name, 40)
         )
       );
+
+      allow delete: if signedIn() && isOwner();
 
       // Prediction ids are "<gameweek>_<uid>".
       match /predictions/{pid} {
@@ -47,10 +80,9 @@ service cloud.firestore {
         function ownerOf(id) { return id.split('_')[1]; }
         function gw(id) { return get(/databases/$(database)/documents/gameweeks/$(gwOf(id))).data; }
 
-        // Your own picks any time; everyone else's only once the first match kicks off.
+        // Your own picks any time; other members' only once the first match kicks off.
         allow get: if signedIn()
-          && me() in league().members
-          && (ownerOf(pid) == me() || request.time >= gw(pid).firstKickoff);
+          && (ownerOf(pid) == me() || (me() in league().members && request.time >= gw(pid).firstKickoff));
         allow list: if false;
 
         // Write your own picks until 2 hours before the first kick-off.
@@ -63,7 +95,25 @@ service cloud.firestore {
           && request.resource.data.picks is map
           && request.resource.data.keys().hasOnly(['uid', 'gw', 'picks', 'golden', 'updatedAt'])
           && request.time < gw(pid).deadline;
-        allow delete: if false;
+
+        // You can delete your own (leaving, deleting your account); the creator
+        // can delete anyone's (removing them from the league).
+        allow delete: if signedIn() && (ownerOf(pid) == me() || league().owner == me());
+      }
+
+      // Everyone's picks for a gameweek, saved by the sync job once it kicks off.
+      match /weeks/{gw} {
+        function league() { return get(/databases/$(database)/documents/leagues/$(lid)).data; }
+        allow get: if signedIn() && me() in league().members;
+        allow list: if false;
+        // Removing someone's picks from a saved week: the creator for anyone,
+        // a member for themselves.
+        function picksDiff() { return request.resource.data.picks.diff(resource.data.picks); }
+        allow update: if signedIn()
+          && changed().hasOnly(['picks'])
+          && picksDiff().addedKeys().size() == 0
+          && picksDiff().changedKeys().size() == 0
+          && (league().owner == me() || picksDiff().removedKeys().hasOnly([me()]));
       }
     }
   }

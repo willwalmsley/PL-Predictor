@@ -2,8 +2,9 @@ name: Sync Premier League data
 
 on:
   schedule:
-    # Every 15 minutes from 10:00 to 23:45 UTC, when matches are played.
-    - cron: '*/15 10-23 * * *'
+    # Every 10 minutes from 10:00 to 23:50 UTC, when matches are played.
+    # (A public repository has unlimited Actions minutes.)
+    - cron: '*/10 10-23 * * *'
     # Once overnight too, to pick up rescheduled fixtures.
     - cron: '0 4 * * *'
   workflow_dispatch: {}
@@ -23,3 +24,4 @@ jobs:
       - run: node sync/sync.mjs
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}

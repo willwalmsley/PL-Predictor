@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-golden-fixture 'node --test test/rules.emu.mjs'"
+    "test:rules": "firebase emulators:exec --only firestore --project demo-super10 'node --test test/rules.emu.mjs'"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^3.0.4",

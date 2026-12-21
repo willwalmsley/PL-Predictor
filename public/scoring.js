@@ -94,26 +94,35 @@ export function gwScore(pred, fixtures, gw, now = new Date()) {
 }
 
 // preds: { [gw]: { [uid]: pred } }
-export function seasonSummary(members, fixtures, preds, startGw, now = new Date()) {
-  const per = Object.fromEntries(members.map(u => [u, { wins: 0, draws: 0, losses: 0, pts: 0, exact: 0 }]));
+// joined: { [uid]: first gameweek they play }. A player takes part in a week only
+// from the gameweek they joined, so late joiners aren't handed 0-0 losses.
+export function seasonSummary(members, fixtures, preds, startGw, now = new Date(), joined = {}) {
+  const first = u => Math.max(startGw, joined[u] ?? startGw);
+  const per = Object.fromEntries(members.map(u => [u, { wins: 0, draws: 0, losses: 0, pts: 0, exact: 0, played: 0 }]));
   const weeks = [];
   for (const gw of allGws(fixtures).filter(g => g >= startGw)) {
     const status = gwStatus(fixtures, gw, now);
     if (status === 'open' || status === 'upcoming') continue;
-    const scores = Object.fromEntries(members.map(u => [u, gwScore(preds[gw]?.[u], fixtures, gw, now)]));
-    const top = Math.max(...members.map(u => scores[u].pts));
-    const leaders = members.filter(u => scores[u].pts === top);
+    const players = members.filter(u => first(u) <= gw);
+    if (!players.length) continue;
+    const scores = Object.fromEntries(players.map(u => [u, gwScore(preds[gw]?.[u], fixtures, gw, now)]));
+    const top = Math.max(...players.map(u => scores[u].pts));
+    const leaders = players.filter(u => scores[u].pts === top);
     const done = status === 'finished';
-    const winner = done && leaders.length === 1 ? leaders[0] : null;
-    for (const u of members) {
+    // A week needs at least two players to have a winner.
+    const contest = players.length > 1;
+    const winner = done && contest && leaders.length === 1 ? leaders[0] : null;
+    for (const u of players) {
       per[u].pts += scores[u].pts;
       per[u].exact += scores[u].exact;
       if (!done) continue;
+      per[u].played++;
+      if (!contest) continue;
       if (winner === u) per[u].wins++;
       else if (!winner && leaders.includes(u)) per[u].draws++;
       else per[u].losses++;
     }
-    weeks.push({ gw, status, scores, winner, draw: done && leaders.length > 1 });
+    weeks.push({ gw, status, players, scores, winner, draw: done && contest && leaders.length > 1 });
   }
   return { per, weeks };
 }

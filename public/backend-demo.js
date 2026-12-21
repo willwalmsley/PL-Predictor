@@ -82,10 +82,17 @@ export function createDemoBackend() {
   const season = buildSeason(now);
   const preds = buildPreds(season);
   const t19 = Math.min(...season.fixtures.filter(f => f.gw === 19).map(f => Date.parse(f.kickoff)));
-  let league = { id: 'DEMO42', name: 'Boxing Day Bragging Rights', startGw: START_GW, owner: ME, members: [ME, FRIEND], names: { [ME]: 'You', [FRIEND]: 'Sam' } };
+  let league = {
+    id: 'DEMO42', name: 'Boxing Day Bragging Rights', startGw: START_GW, archivedThrough: START_GW - 1, owner: ME,
+    members: [ME, FRIEND], names: { [ME]: 'You', [FRIEND]: 'Sam' }, joined: { [ME]: START_GW, [FRIEND]: START_GW },
+    // Someone waiting for you to let them in.
+    requests: { 'demo-jo': { name: 'Jo', at: Date.now() - 3600e3 } },
+  };
   const leagueSubs = new Set();
   const userSubs = new Set();
   let user = null;
+  const set = l => { league = l; leagueSubs.forEach(cb => cb(league)); };
+  const without = (o, k) => { const c = { ...o }; delete c[k]; return c; };
 
   return {
     demo: true,
@@ -94,16 +101,29 @@ export function createDemoBackend() {
     async signIn() { user = { uid: ME, name: 'You' }; userSubs.forEach(cb => cb(user)); },
     async signOut() { user = null; userSubs.forEach(cb => cb(user)); },
     onSeason(cb) { cb(season); return () => {}; },
-    async myLeagues() { return [league]; },
+    async myLeagues() { return league ? [league] : []; },
+    async getLeague(id) { return league && id === league.id ? league : null; },
     onLeague(_, cb) { leagueSubs.add(cb); cb(league); return () => leagueSubs.delete(cb); },
     async createLeague() { return league.id; },
-    async joinLeague() { return league.id; },
-    async setName(uid, _, name) { league = { ...league, names: { ...league.names, [uid]: name } }; leagueSubs.forEach(cb => cb(league)); },
+    async requestJoin() {},
+    async cancelRequest() {},
+    async approve(_, uid, gw) {
+      set({ ...league, members: [...league.members, uid], names: { ...league.names, [uid]: league.requests[uid].name }, joined: { ...league.joined, [uid]: gw }, requests: without(league.requests, uid) });
+    },
+    async decline(_, uid) { set({ ...league, requests: without(league.requests, uid) }); },
+    async removeMember(_, uid) {
+      for (const gw of Object.keys(preds)) delete preds[gw][uid];
+      set({ ...league, members: league.members.filter(u => u !== uid), names: without(league.names, uid), joined: without(league.joined, uid) });
+    },
+    async leave() {},
+    async deleteLeague() { league = null; leagueSubs.forEach(cb => cb(null)); },
+    async renameLeague(_, name) { set({ ...league, name }); },
+    async setName(uid, _, name) { set({ ...league, names: { ...league.names, [uid]: name } }); },
     async loadPreds(_, gws) {
       const out = {};
       for (const gw of gws) {
         out[gw] = structuredClone(preds[gw] || {});
-        // Same rule as the real database: the other player's picks stay hidden until kick-off.
+        // Same rule as the real database: other players' picks stay hidden until kick-off.
         if (gw === 19 && Date.now() < t19 && out[gw][FRIEND]) out[gw][FRIEND] = { hidden: true };
       }
       return out;
@@ -111,5 +131,6 @@ export function createDemoBackend() {
     async savePred(uid, _, gw, picks, golden) {
       (preds[gw] ??= {})[uid] = { uid, gw, picks, golden };
     },
+    async deleteAccount() { await this.signOut(); },
   };
 }
