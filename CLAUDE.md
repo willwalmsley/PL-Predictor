@@ -57,7 +57,8 @@ Then try the change in the demo: serve `public/` (e.g. `npx http-server public`)
 ## Deploying
 
 - Firebase project `golden-fixture-pl26`. Hosting sites: `super10predictor` (main) and `golden-fixture-pl26` (redirects to main). See `firebase.json`.
-- Deploy with the Firebase MCP tools (`firebase_deploy` with `only: "hosting,firestore"`) after the owner signs in with `firebase_login`, or `npx firebase deploy --only hosting,firestore`.
-- Deploy rules before code that depends on them.
-- Push to `main` on GitHub (`willwalmsley/PL-Predictor`); no pull requests unless asked.
+- **Deploys are automatic.** Pushing to `main` (`willwalmsley/PL-Predictor`; no pull requests unless asked) runs `.github/workflows/deploy.yml`: unit tests, rules tests, then `firebase deploy --only hosting,firestore:rules`, using the `FIREBASE_SERVICE_ACCOUNT` secret. No Firebase sign-in is needed. After pushing, check the run passed (`gh api repos/willwalmsley/PL-Predictor/actions/runs?per_page=3`) and tell the owner it's live.
+- Rules and site go out together, so a change that needs both is safe in one push. Firestore indexes are not deployed automatically; deploy them by hand if you ever add one.
+- Manual fallback: the Firebase MCP tools (`firebase_deploy`) after the owner signs in with `firebase_login`.
+- `.github/workflows/keepalive.yml` re-enables the scheduled sync weekly so GitHub's 60-day inactivity pause never stops it.
 - After changing `sync/`, trigger the job (`gh api -X POST repos/willwalmsley/PL-Predictor/actions/workflows/sync.yml/dispatches -f ref=main`) and read its log.
