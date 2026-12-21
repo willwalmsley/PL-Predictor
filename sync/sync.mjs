@@ -14,7 +14,15 @@ const get = async path => {
 const [bootstrap, fpl] = await Promise.all([get('bootstrap-static/'), get('fixtures/')]);
 const { teams, fixtures, gameweeks } = transform(bootstrap, fpl);
 
-initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
+let key;
+try { key = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || ''); }
+catch {
+  const v = (process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
+  console.error(`The FIREBASE_SERVICE_ACCOUNT secret isn't the whole key file. It should start with { and end with }, ` +
+    `but it starts with "${v.slice(0, 1)}" and ends with "${v.slice(-1)}". Paste the entire .json file again.`);
+  process.exit(1);
+}
+initializeApp({ credential: cert(key) });
 const db = getFirestore();
 
 // One document holds the whole season (~60 KB), so the page loads it in one read.
