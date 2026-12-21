@@ -21,6 +21,7 @@ async function loadFootball() {
     const data = await getJSON('https://api.football-data.org/v4/competitions/PL/matches', { 'X-Auth-Token': token });
     return { source: 'football-data.org', ...transformFD(data) };
   }
+  console.log('No FOOTBALL_DATA_TOKEN secret found, so using the Fantasy Premier League feed.');
   const base = 'https://fantasy.premierleague.com/api';
   const [bootstrap, fpl] = await Promise.all([getJSON(`${base}/bootstrap-static/`), getJSON(`${base}/fixtures/`)]);
   return { source: 'fantasy.premierleague.com', ...transformFPL(bootstrap, fpl) };
