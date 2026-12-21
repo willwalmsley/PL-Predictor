@@ -1,0 +1,154 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0a1611);
+  --ink: light-dark(#0c1a13, #ecf3ee);
+  --muted: light-dark(#5a6b62, #93a89c);
+  --line: light-dark(#e1e8e4, #1d3128);
+  --card: light-dark(#f3f7f4, #0f2119);
+  --pitch: #0d5536;
+  --pitch2: #0b4a2f;
+  --gold: #f4b400;
+  --gold-ink: #3a2a00;
+  --red: light-dark(#c2372f, #ff7a70);
+}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Barlow, system-ui, sans-serif; overflow-x: clip }
+h1, h2, h3, .num { font-family: 'Barlow Condensed', Barlow, sans-serif; line-height: 1.05; margin: 0 }
+button, input, select { font: inherit; color: inherit }
+button { cursor: pointer }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px }
+a { color: inherit }
+.scroll { overflow-x: auto }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px }
+.muted { color: var(--muted) }
+.small { font-size: 14px }
+[hidden] { display: none !important }
+
+/* Mown-grass header band */
+.band {
+  background: repeating-linear-gradient(90deg, var(--pitch) 0 64px, var(--pitch2) 64px 128px);
+  color: #fff;
+}
+.top { display: flex; align-items: center; gap: 12px; padding-block: 14px; flex-wrap: wrap }
+.top h1 { font-size: 28px; font-weight: 800; letter-spacing: .01em; flex: 1 }
+.top h1 small { display: block; font: 500 14px Barlow, sans-serif; opacity: .8; letter-spacing: 0 }
+.chip { background: rgba(255,255,255,.14); border: 0; border-radius: 99px; padding: 8px 14px; min-height: 40px; color: #fff; font-size: 14px }
+.chip:hover { background: rgba(255,255,255,.24) }
+nav.tabs { display: flex; gap: 4px }
+nav.tabs a {
+  text-decoration: none; padding: 12px 18px; font: 700 18px 'Barlow Condensed', sans-serif; letter-spacing: .02em;
+  border-radius: 10px 10px 0 0; color: rgba(255,255,255,.8)
+}
+nav.tabs a[aria-current=page] { background: var(--bg); color: var(--ink) }
+
+.btn { border: 0; border-radius: 10px; padding: 12px 20px; min-height: 48px; font-weight: 700; background: var(--pitch); color: #fff }
+.btn:hover { filter: brightness(1.1) }
+.btn:disabled { opacity: .5; cursor: default; filter: none }
+.btn.gold { background: var(--gold); color: var(--gold-ink) }
+.btn.ghost { background: transparent; color: inherit; border: 2px solid var(--line) }
+input[type=text], select { border: 2px solid var(--line); background: var(--bg); border-radius: 10px; padding: 10px 12px; min-height: 48px; font-size: 16px; width: 100% }
+
+/* Landing / setup */
+.hero { padding: 56px 0 64px }
+.hero h2 { font-size: clamp(40px, 8vw, 72px); font-weight: 800; max-width: 12ch }
+.hero p { font-size: 19px; max-width: 46ch; opacity: .9 }
+.hero .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; padding-block: 32px }
+.rules div { border-top: 4px solid var(--pitch); padding-top: 12px }
+.rules b { font: 800 34px 'Barlow Condensed', sans-serif; display: block }
+.rules .g { border-color: var(--gold) }
+.setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px; padding-block: 32px }
+.panel { background: var(--card); border-radius: 16px; padding: 24px; display: grid; gap: 12px; align-content: start }
+.panel h3 { font-size: 28px }
+label { font-weight: 600; font-size: 14px }
+
+/* Gameweek header */
+.gwbar { display: flex; align-items: center; gap: 8px; padding: 20px 0 8px }
+.gwbar h2 { font-size: 40px; font-weight: 800; flex: 1 }
+.gwbar h2 small { display: block; font: 500 15px Barlow, sans-serif; color: var(--muted) }
+.icon { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--bg); font-size: 20px; line-height: 1 }
+.status { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; background: var(--card); vertical-align: middle; margin-left: 6px; font-family: Barlow, sans-serif }
+.status.live { background: var(--red); color: #fff }
+.status.open { background: var(--pitch); color: #fff }
+
+.scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 8px 0 16px }
+.scores > div { background: var(--card); border-radius: 14px; padding: 12px 16px }
+.scores .num { font-size: 44px; font-weight: 800 }
+.scores .lead { background: var(--pitch); color: #fff }
+.scores .lead .muted { color: rgba(255,255,255,.75) }
+
+/* Fixture list */
+.day { font: 700 15px Barlow, sans-serif; color: var(--muted); padding: 18px 0 6px; border-bottom: 2px solid var(--line) }
+.fx { border-bottom: 1px solid var(--line); padding: 10px 0 }
+.fx.isgold { background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 16%, transparent), transparent 70%) }
+.line { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) 48px; align-items: center; gap: 8px }
+.team { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.team.h { text-align: right }
+.mid { display: flex; align-items: center; gap: 6px }
+.mid input {
+  width: 48px; height: 48px; text-align: center; font: 800 24px 'Barlow Condensed', sans-serif;
+  border: 2px solid var(--line); border-radius: 10px; background: var(--bg); -moz-appearance: textfield
+}
+.mid input::-webkit-inner-spin-button { -webkit-appearance: none }
+.mid input:focus { border-color: var(--pitch) }
+.score { font: 800 28px 'Barlow Condensed', sans-serif; min-width: 76px; text-align: center; background: var(--ink); color: var(--bg); border-radius: 8px; padding: 2px 10px }
+.score.ko { background: var(--card); color: var(--muted); font-size: 18px; padding: 8px 10px }
+.score.on { background: var(--red); color: #fff }
+.star { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: transparent; font-size: 20px; color: var(--muted) }
+.star[aria-pressed=true] { background: var(--gold); border-color: var(--gold); color: var(--gold-ink) }
+.star:disabled { cursor: default }
+.picks { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; font-size: 14px }
+.pick { display: inline-flex; align-items: center; gap: 6px; background: var(--card); border-radius: 99px; padding: 3px 4px 3px 12px }
+.pick b { font-family: 'Barlow Condensed', sans-serif; font-size: 18px }
+.pts { min-width: 30px; text-align: center; border-radius: 99px; padding: 1px 8px; font-weight: 700; background: var(--line) }
+.pts.p1 { background: color-mix(in srgb, var(--pitch) 25%, transparent) }
+.pts.p3 { background: var(--pitch); color: #fff }
+.pts.g { box-shadow: 0 0 0 2px var(--gold) }
+
+.savebar { position: sticky; bottom: 0; background: var(--bg); border-top: 2px solid var(--line); padding: 12px 0; margin-top: 16px }
+.savebar .wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 }
+.savebar p { margin: 0; flex: 1 }
+.note { background: var(--card); border-left: 4px solid var(--gold); padding: 12px 16px; border-radius: 8px; margin: 12px 0 }
+
+/* Standings */
+.board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; padding: 24px 0 }
+.board > div { background: var(--card); border-radius: 18px; padding: 20px }
+.board .lead { background: var(--pitch); color: #fff }
+.board .lead .muted { color: rgba(255,255,255,.75) }
+.board .num.big { font-size: 96px; font-weight: 800 }
+.board dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 0 }
+.board dt { font-size: 13px; opacity: .8 }
+.board dd { margin: 0; font: 800 26px 'Barlow Condensed', sans-serif }
+table { width: 100%; border-collapse: collapse }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line) }
+th { font-size: 13px; color: var(--muted); font-weight: 600 }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums }
+tr.won td:first-child { box-shadow: inset 4px 0 var(--pitch) }
+.bar { height: 8px; border-radius: 4px; background: var(--pitch); display: block }
+
+/* Tables side by side */
+.tables { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(300px, 1fr); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 16px }
+.tables section { scroll-snap-align: start; background: var(--card); border-radius: 16px; padding: 16px }
+.tables h3 { font-size: 26px }
+.tables td, .tables th { padding: 6px 4px; font-size: 14px }
+.diff { font-size: 12px; font-weight: 700 }
+.diff.up { color: var(--pitch) }
+:root[data-theme=dark] .diff.up { color: #5fd39a }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .diff.up { color: #5fd39a } }
+.diff.down { color: var(--red) }
+
+.toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 10px; font-weight: 600; z-index: 9 }
+.demo { background: var(--gold); color: var(--gold-ink); text-align: center; font-size: 14px; padding: 6px 16px; font-weight: 600 }
+
+@media (max-width: 600px) {
+  .top h1 { font-size: 24px }
+  nav.tabs a { padding: 10px 12px; font-size: 17px }
+  .line { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) 44px; gap: 6px }
+  .mid input { width: 42px }
+  .team { font-size: 15px }
+  .gwbar h2 { font-size: 32px }
+  .board .num.big { font-size: 72px }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important } }

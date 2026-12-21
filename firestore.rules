@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+
+    // Written only by the sync job (the admin SDK skips these rules).
+    match /football/{doc} { allow read: if signedIn(); }
+    match /gameweeks/{n} { allow read: if signedIn(); }
+
+    match /leagues/{lid} {
+      function isMember() { return me() in resource.data.members; }
+
+      // Anyone signed in who knows the code can open a league; you can only list your own.
+      allow get: if signedIn();
+      allow list: if signedIn() && me() in resource.data.members;
+
+      allow create: if signedIn()
+        && request.resource.data.owner == me()
+        && request.resource.data.members == [me()]
+        && request.resource.data.names.keys().hasOnly([me()])
+        && request.resource.data.startGw is int
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40;
+
+      // Joining: add only yourself. Members may change their own display name.
+      allow update: if signedIn() && (
+        (
+          !isMember()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names'])
+          && request.resource.data.members == resource.data.members.concat([me()])
+          && request.resource.data.members.size() <= 20
+          && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([me()])
+        ) || (
+          isMember()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['names'])
+          && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([me()])
+          && request.resource.data.names[me()] is string
+          && request.resource.data.names[me()].size() <= 30
+        )
+      );
+
+      // Prediction ids are "<gameweek>_<uid>".
+      match /predictions/{pid} {
+        function league() { return get(/databases/$(database)/documents/leagues/$(lid)).data; }
+        function gwOf(id) { return id.split('_')[0]; }
+        function ownerOf(id) { return id.split('_')[1]; }
+        function gw(id) { return get(/databases/$(database)/documents/gameweeks/$(gwOf(id))).data; }
+
+        // Your own picks any time; everyone else's only once the first match kicks off.
+        allow get: if signedIn()
+          && me() in league().members
+          && (ownerOf(pid) == me() || request.time >= gw(pid).firstKickoff);
+        allow list: if false;
+
+        // Write your own picks until 2 hours before the first kick-off.
+        allow create, update: if signedIn()
+          && me() in league().members
+          && ownerOf(pid) == me()
+          && request.resource.data.uid == me()
+          && string(request.resource.data.gw) == gwOf(pid)
+          && request.resource.data.gw >= league().startGw
+          && request.resource.data.picks is map
+          && request.resource.data.keys().hasOnly(['uid', 'gw', 'picks', 'golden', 'updatedAt'])
+          && request.time < gw(pid).deadline;
+        allow delete: if false;
+      }
+    }
+  }
+}
