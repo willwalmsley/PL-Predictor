@@ -2,6 +2,8 @@
 
 A free weekly football score prediction game, live at https://super10predictor.web.app (`?demo` runs it on sample data with no sign-in). The owner is not a developer: they describe changes in plain words and expect them built, tested, deployed and pushed. Explain outcomes in plain English.
 
+The owner wants questions and pushback at any time (ask, don't guess), and suggestions of plugins or skills whenever one would help. Their notes are in an Obsidian vault (`Projects/Super 10 Predictor/` there, with a `Change requests` note listing what to build next).
+
 ## Game rules (do not change without the owner asking)
 
 - Predict every match in a gameweek. Right result = 1 point, exact score = +2 (3 total).
